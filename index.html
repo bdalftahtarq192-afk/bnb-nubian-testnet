@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BNB Nubian Guesthouses</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+body{font-family:Arial,sans-serif;text-align:center;padding:20px;background:#f7f3ec}
+.card{background:#fff;border-radius:16px;padding:20px;margin:16px auto;max-width:420px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+button{background:#7b2d8b;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-size:16px;width:100%;margin-top:12px}
+#status{margin-top:14px;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>BNB Nubian Guesthouses</h1>
+<p>Experience authentic Nubian hospitality in Aswan, Egypt.</p>
+<div class="card">
+<h2>Nubian Room</h2>
+<p>1 Pi / night</p>
+<button id="bookBtn">Book with Pi</button>
+<button id="adBtn">Support us with a Pi Ad</button>
+<p id="status"></p>
+</div>
+<script>
+Pi.init({ version: "2.0", sandbox: true });
+const statusEl = document.getElementById("status");
+let user = null;
+async function connectPi() {
+  if (user) return user;
+  statusEl.textContent = "Connecting to Pi...";
+  user = await Pi.authenticate(["username", "payments"], onIncompletePayment);
+  statusEl.textContent = "Connected: " + user.user.username;
+  return user;
+}
+function onIncompletePayment(payment) {
+  return fetch("/api/complete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction.txid })
+  });
+}
+document.getElementById("bookBtn").onclick = async () => {
+  try {
+    await connectPi();
+    statusEl.textContent = "Opening Pi payment...";
+    await Pi.createPayment({
+      amount: 1,
+      memo: "BNB Nubian Guesthouse booking",
+      metadata: { room: "Nubian Room", nights: 1 }
+    }, {
+      onReadyForServerApproval: async (paymentId) => {
+        statusEl.textContent = "Approving payment...";
+        await fetch("/api/approve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentId })
+        });
+      },
+      onReadyForServerCompletion: async (paymentId, txid) => {
+        statusEl.textContent = "Completing payment...";
+        await fetch("/api/complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentId, txid })
+        });
+        statusEl.textContent = "Booking paid successfully";
+      },
+      onCancel: () => statusEl.textContent = "Payment cancelled",
+      onError: (error) => statusEl.textContent = "Error: " + error.message
+    });
+  } catch (e) {
+    statusEl.textContent = "Error: " + e.message;
+  }
+};
+document.getElementById("adBtn").onclick = async () => {
+  try {
+    await connectPi();
+    const ad = await Pi.Ads.showAd("interstitial");
+    statusEl.textContent = "Ad result: " + ad.result;
+  } catch (e) {
+    statusEl.textContent = "Ad error: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
