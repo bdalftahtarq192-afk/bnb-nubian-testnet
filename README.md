@@ -1,1 +1,2 @@
 # bnb-nubian-testnet
+deploy
