@@ -1,27 +1,82 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BNB Nubian Guesthouses</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
-body{font-family:Arial,sans-serif;text-align:center;padding:20px;background:#f7f3ec}
-.card{background:#fff;border-radius:16px;padding:20px;margin:16px auto;max-width:420px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
-button{background:#7b2d8b;color:#fff;border:0;border-radius:10px;padding:14px 20px;font-size:16px;width:100%;margin-top:12px}
-#status{margin-top:14px;font-weight:bold}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;padding:20px;background:#f3e7d3;color:#263238;text-align:center}
+.hero{background:linear-gradient(135deg,#0f5e6b,#c96f3b);color:#fff;border-radius:22px;padding:28px 18px;max-width:460px;margin:auto}
+.hero h1{margin:0 0 8px;font-size:28px}
+.hero p{margin:0;opacity:.92}
+.grid{max-width:460px;margin:16px auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fffaf1;border:2px solid #e3c9a3;border-radius:18px;padding:18px 12px;box-shadow:0 3px 12px rgba(0,0,0,.08)}
+.card .icon{font-size:34px}
+.card h2{font-size:17px;margin:8px 0 4px}
+.card p{font-size:13px;color:#6d5c4d;margin:0 0 10px;min-height:32px}
+button{background:#0f5e6b;color:#fff;border:0;border-radius:12px;padding:13px 10px;font-size:15px;font-weight:bold;width:100%;cursor:pointer}
+button:active{transform:scale(.98)}
+.pay{background:#c96f3b}
+.wide{grid-column:1/-1}
+#status{max-width:460px;margin:14px auto;font-weight:bold;color:#0f5e6b}
+#chatBox{display:none;max-width:460px;margin:14px auto;background:#fffaf1;border:2px solid #e3c9a3;border-radius:18px;padding:16px;text-align:right}
+#chatLog{max-height:220px;overflow:auto;margin-bottom:10px;line-height:1.7}
+#chatInput{width:100%;padding:12px;border:1px solid #cbb global;border-radius:10px;margin-bottom:8px;font-size:15px}
 </style>
 </head>
 <body>
-<h1>BNB Nubian Guesthouses</h1>
-<p>Experience authentic Nubian hospitality in Aswan, Egypt.</p>
-<div class="card">
-<h2>Nubian Room</h2>
-<p>1 Pi / night</p>
-<button id="bookBtn">Book with Pi</button>
-<button id="adBtn">Support us with a Pi Ad</button>
-<p id="status"></p>
+<div class="hero">
+<h1>🏺 BNB Nubian Guesthouses</h1>
+<p>ضيافة نوبية أصيلة في أسوان، مصر</p>
 </div>
+
+<div class="grid">
+<div class="card">
+<div class="icon">💬</div>
+<h2>تحدث مع المساعد</h2>
+<p>اسأل عن الغرف والحجز وأسوان</p>
+<button id="assistantBtn">ابدأ المحادثة</button>
+</div>
+
+<div class="card">
+<div class="icon">π</div>
+<h2>تسجيل الدخول بـ Pi</h2>
+<p>ادخل بحساب Pi بتاعك</p>
+<button id="loginBtn">تسجيل الدخول</button>
+</div>
+
+<div class="card">
+<div class="icon">🛏️</div>
+<h2>غرفة نوبية</h2>
+<p>1 Pi / ليلة</p>
+<button class="pay" id="bookBtn">احجز وادفع بـ Pi</button>
+</div>
+
+<div class="card">
+<div class="icon">🎁</div>
+<h2>استلم مكافأتك</h2>
+<p>استلم 0.01 Test-Pi</p>
+<button onclick="location.href='claim.html'">استلم الآن</button>
+</div>
+
+<div class="card wide">
+<div class="icon">📺</div>
+<h2>ادعمنا بإعلان</h2>
+<p>شاهد إعلان Pi لدعم بيوت الضيافة النوبية</p>
+<button id="adBtn">شاهد إعلان Pi</button>
+</div>
+</div>
+
+<div id="chatBox">
+<div id="chatLog"><div>🤖 أهلاً بيك في BNB Nubian! اسألني عن السعر أو الحجز أو الموقع.</div></div>
+<input id="chatInput" placeholder="اكتب سؤالك هنا...">
+<button id="sendBtn">إرسال</button>
+</div>
+
+<p id="status"></p>
+
 <script>
 Pi.init({ version: "2.0", sandbox: true });
 const statusEl = document.getElementById("status");
@@ -40,6 +95,10 @@ function onIncompletePayment(payment) {
     body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction.txid })
   });
 }
+document.getElementById("loginBtn").onclick = async () => {
+  try { await connectPi(); }
+  catch (e) { statusEl.textContent = "Error: " + e.message; }
+};
 document.getElementById("bookBtn").onclick = async () => {
   try {
     await connectPi();
@@ -64,7 +123,7 @@ document.getElementById("bookBtn").onclick = async () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ paymentId, txid })
         });
-        statusEl.textContent = "Booking paid successfully";
+        statusEl.textContent = "Booking paid successfully ✅";
       },
       onCancel: () => statusEl.textContent = "Payment cancelled",
       onError: (error) => statusEl.textContent = "Error: " + error.message
@@ -81,6 +140,26 @@ document.getElementById("adBtn").onclick = async () => {
   } catch (e) {
     statusEl.textContent = "Ad error: " + e.message;
   }
+};
+const chatBox = document.getElementById("chatBox");
+const chatLog = document.getElementById("chatLog");
+const chatInput = document.getElementById("chatInput");
+document.getElementById("assistantBtn").onclick = () => {
+  chatBox.style.display = chatBox.style.display === "block" ? "none" : "block";
+  chatBox.scrollIntoView({ behavior: "smooth" });
+};
+document.getElementById("sendBtn").onclick = () => {
+  const q = chatInput.value.trim();
+  if (!q) return;
+  chatLog.innerHTML += "<div>🧑 " + q + "</div>";
+  let a = "تمام! للحجز دوس «احجز وادفع بـ Pi»، ولو سؤالك عن السعر أو الموقع اكتبهولي.";
+  if (q.includes("سعر") || q.includes("كام")) a = "الغرفة النوبية بـ 1 Pi في الليلة.";
+  else if (q.includes("مكان") || q.includes("موقع") || q.includes("فين")) a = "إحنا في أسوان، مصر، وسط الضيافة النوبية الأصيلة.";
+  else if (q.includes("حجز") || q.includes("احجز")) a = "للحجز: سجل دخولك بـ Pi وبعدين دوس «احجز وادفع بـ Pi».";
+  else if (q.includes("مكاف") || q.includes("استلم")) a = "دوس كارت «استلم مكافأتك» وهتوصلك 0.01 Test-Pi.";
+  chatLog.innerHTML += "<div>🤖 " + a + "</div>";
+  chatInput.value = "";
+  chatLog.scrollTop = chatLog.scrollHeight;
 };
 </script>
 </body>
